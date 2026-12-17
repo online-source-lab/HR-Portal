@@ -19,7 +19,7 @@ export function getDocumentPrefix(type: DocumentType): string {
 }
 
 /**
- * Formats a document number according to Varsaka specification
+ * Formats a document number according to Varsaka specification (kept for legacy compatibility)
  */
 export function formatDocumentNumber(type: DocumentType, sequence: number, date: Date = new Date()): string {
   const prefix = getDocumentPrefix(type);
@@ -32,6 +32,24 @@ export function formatDocumentNumber(type: DocumentType, sequence: number, date:
   }
 
   return `${prefix}-${year}-${seqStr}`;
+}
+
+/**
+ * Generates an unguessable, cryptographically random dynamic document number
+ * so sequential enumeration/guessing of next documents is impossible.
+ * Example: VAR-SAL-2026-12-8F3A9C21, VAR-OFF-2026-4B7E1D90
+ */
+export function generateDynamicDocumentNumber(type: DocumentType, date: Date = new Date()): string {
+  const prefix = getDocumentPrefix(type);
+  const year = date.getFullYear();
+  const randomHex = crypto.randomBytes(4).toString('hex').toUpperCase();
+
+  if (type === 'SALARY_SLIP') {
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    return `${prefix}-${year}-${month}-${randomHex}`;
+  }
+
+  return `${prefix}-${year}-${randomHex}`;
 }
 
 /**

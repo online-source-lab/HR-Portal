@@ -82,9 +82,17 @@ export async function GET(
       resourceId: doc.document_number,
     });
 
+    const qrToken = createSignedQrToken(doc.verification_id);
+    const configuredVerifyBase = (
+      process.env.NEXT_PUBLIC_PUBLIC_VERIFICATION_BASE_URL ||
+      process.env.PUBLIC_VERIFICATION_BASE_URL ||
+      ''
+    ).trim().replace(/\/+$/, '');
+
     return NextResponse.json({
       ...doc,
-      qr_token: createSignedQrToken(doc.verification_id),
+      qr_token: qrToken,
+      ...(configuredVerifyBase ? { qr_verification_url: `${configuredVerifyBase}/verify?t=${encodeURIComponent(qrToken)}` } : {}),
     });
   } catch (error: any) {
     const { error: safeError, status } = formatSafeApiError(error);

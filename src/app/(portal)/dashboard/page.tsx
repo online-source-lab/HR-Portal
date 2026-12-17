@@ -313,7 +313,7 @@ export default async function DashboardPage() {
                       Inspect
                     </Link>
                     <Link
-                      href={`/api/verify/scan?t=${encodeURIComponent(createSignedQrToken(doc.verification_id))}`}
+                      href={`/verify?t=${encodeURIComponent(createSignedQrToken(doc.verification_id))}`}
                       target="_blank"
                       className="px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-700 font-semibold hover:bg-blue-100 transition flex items-center gap-1"
                       title="Public verification preview"

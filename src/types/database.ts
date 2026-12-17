@@ -308,6 +308,7 @@ export interface DocumentRecord {
   revocation_reason?: string;
   version_number: number;
   qr_token?: string;
+  qr_verification_url?: string;
   created_at: string;
   updated_at: string;
 }

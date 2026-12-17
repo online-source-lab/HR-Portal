@@ -227,9 +227,9 @@ export default function DocumentDetailsPage() {
   const isPending = doc.status === 'PENDING_APPROVAL';
 
   const verificationBase = (process.env.NEXT_PUBLIC_PUBLIC_VERIFICATION_BASE_URL || window.location.origin).replace(/\/+$/, '');
-  const verificationUrl = doc.qr_token
-    ? `${verificationBase}/api/verify/scan?t=${encodeURIComponent(doc.qr_token)}`
-    : `${verificationBase}/verify`;
+  const verificationUrl =
+    doc.qr_verification_url ||
+    (doc.qr_token ? `${verificationBase}/verify?t=${encodeURIComponent(doc.qr_token)}` : `${verificationBase}/verify`);
 
   const renderTemplate = () => {
     switch (doc.document_type) {
@@ -323,7 +323,7 @@ export default function DocumentDetailsPage() {
         <div className="flex flex-wrap items-center gap-2">
           {/* Public Verification Link */}
           <Link
-            href={doc.qr_token ? `/api/verify/scan?t=${encodeURIComponent(doc.qr_token)}` : '/verify'}
+            href={doc.qr_token ? `/verify?t=${encodeURIComponent(doc.qr_token)}` : '/verify'}
             target="_blank"
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-bold transition"
           >

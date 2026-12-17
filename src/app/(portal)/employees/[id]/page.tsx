@@ -537,7 +537,7 @@ export default async function EmployeeDetailPage({ params }: Props) {
                           Inspect
                         </Link>
                         <Link
-                          href={`/api/verify/scan?t=${encodeURIComponent(createSignedQrToken(doc.verification_id))}`}
+                          href={`/verify?t=${encodeURIComponent(createSignedQrToken(doc.verification_id))}`}
                           target="_blank"
                           className="p-1 text-blue-600 hover:text-blue-800"
                           title="Public verification"

@@ -583,32 +583,32 @@ export default function SettingsPage() {
         <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
           <h2 className="text-sm font-bold text-blue-950 flex items-center gap-2 border-b border-slate-100 pb-3">
             <Hash className="h-4 w-4 text-blue-600" />
-            Document Numbering Sequence Formats
+            Document Numbering Formats (Randomized &amp; Unguessable)
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
               <span className="font-bold text-slate-900 block mb-1">Full-Time Offer Letters</span>
-              <div className="font-mono font-semibold text-blue-700">VAR-OFF-YYYY-XXXXXX</div>
-              <div className="text-[10px] text-slate-400 mt-0.5">Example: VAR-OFF-2026-000001</div>
+              <div className="font-mono font-semibold text-blue-700">VAR-OFF-YYYY-XXXXXXXX</div>
+              <div className="text-[10px] text-slate-400 mt-0.5">Example: VAR-OFF-2026-4B7E1D90</div>
             </div>
 
             <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
               <span className="font-bold text-slate-900 block mb-1">Experience & Relieving Letters</span>
-              <div className="font-mono font-semibold text-indigo-700">VAR-EXP-YYYY-XXXXXX</div>
-              <div className="text-[10px] text-slate-400 mt-0.5">Example: VAR-EXP-2026-000001</div>
+              <div className="font-mono font-semibold text-indigo-700">VAR-EXP-YYYY-XXXXXXXX</div>
+              <div className="text-[10px] text-slate-400 mt-0.5">Example: VAR-EXP-2026-C29A4F18</div>
             </div>
 
             <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
               <span className="font-bold text-slate-900 block mb-1">Monthly Salary Slips</span>
-              <div className="font-mono font-semibold text-emerald-700">VAR-SAL-YYYY-MM-XXXXXX</div>
-              <div className="text-[10px] text-slate-400 mt-0.5">Example: VAR-SAL-2026-09-000001</div>
+              <div className="font-mono font-semibold text-emerald-700">VAR-SAL-YYYY-MM-XXXXXXXX</div>
+              <div className="text-[10px] text-slate-400 mt-0.5">Example: VAR-SAL-2026-12-8F3A9C21</div>
             </div>
 
             <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
               <span className="font-bold text-slate-900 block mb-1">Certificates of Completion</span>
-              <div className="font-mono font-semibold text-amber-700">VAR-CERT-YYYY-XXXXXX</div>
-              <div className="text-[10px] text-slate-400 mt-0.5">Example: VAR-CERT-2026-000001</div>
+              <div className="font-mono font-semibold text-amber-700">VAR-CERT-YYYY-XXXXXXXX</div>
+              <div className="text-[10px] text-slate-400 mt-0.5">Example: VAR-CERT-2026-9E2C5A11</div>
             </div>
           </div>
         </div>
@@ -642,7 +642,7 @@ export default function SettingsPage() {
             </div>
 
             <p>
-              Generated document QR codes encode a cryptographically signed verification link at <code>{process.env.NEXT_PUBLIC_PUBLIC_VERIFICATION_BASE_URL || (typeof window !== 'undefined' ? window.location.origin : 'https://varsaka.com')}/api/verify/scan</code> that resolves directly to <code>/verify</code> without exposing document tokens in the URL. When deployed across alternate enterprise domains, this adapts dynamically from <code>NEXT_PUBLIC_PUBLIC_VERIFICATION_BASE_URL</code> without hardcoded host dependencies.
+              Generated document QR codes encode a cryptographically signed verification link at <code>{process.env.NEXT_PUBLIC_PUBLIC_VERIFICATION_BASE_URL || (typeof window !== 'undefined' ? window.location.origin : 'https://varsaka.com')}/verify?t=...</code> that displays document details directly on scan while keeping the URL clean at <code>/verify</code>. When deployed across alternate enterprise domains, this adapts dynamically from <code>NEXT_PUBLIC_PUBLIC_VERIFICATION_BASE_URL</code> without hardcoded host dependencies.
             </p>
 
             <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg text-blue-950 flex items-center gap-2">

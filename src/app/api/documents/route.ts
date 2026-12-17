@@ -39,10 +39,20 @@ export async function GET(req: NextRequest) {
     const list = await db.documents.list({ type, status, employeeId, search });
 
     // Non-payroll users must NOT receive SALARY_SLIP records at all
-    const filteredList = (canViewSalary ? list : list.filter((d) => d.document_type !== 'SALARY_SLIP')).map((doc) => ({
-      ...doc,
-      qr_token: createSignedQrToken(doc.verification_id),
-    }));
+    const configuredVerifyBase = (
+      process.env.NEXT_PUBLIC_PUBLIC_VERIFICATION_BASE_URL ||
+      process.env.PUBLIC_VERIFICATION_BASE_URL ||
+      ''
+    ).trim().replace(/\/+$/, '');
+
+    const filteredList = (canViewSalary ? list : list.filter((d) => d.document_type !== 'SALARY_SLIP')).map((doc) => {
+      const qrToken = createSignedQrToken(doc.verification_id);
+      return {
+        ...doc,
+        qr_token: qrToken,
+        ...(configuredVerifyBase ? { qr_verification_url: `${configuredVerifyBase}/verify?t=${encodeURIComponent(qrToken)}` } : {}),
+      };
+    });
 
     return NextResponse.json(filteredList, {
       headers: {

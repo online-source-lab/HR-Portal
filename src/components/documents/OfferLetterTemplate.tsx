@@ -13,7 +13,7 @@ interface Props {
 
 export const OfferLetterTemplate: React.FC<Props> = ({
   data,
-  documentNumber = 'VAR-OFF-2026-000001',
+  documentNumber = 'VAR-OFF-DRAFT',
   verificationId = 'VVR-OFF-PREVIEW',
   verificationUrl = '/verify',
 }) => {

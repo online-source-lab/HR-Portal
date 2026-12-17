@@ -25,12 +25,14 @@ interface VerifyClientProps {
   initialResult?: PublicVerificationResult | null;
   initialError?: string;
   fromQrScan?: boolean;
+  clearUrlOnMount?: boolean;
 }
 
 export function VerifyClient({
   initialResult = null,
   initialError = '',
   fromQrScan = false,
+  clearUrlOnMount = false,
 }: VerifyClientProps) {
   const [token, setToken] = useState('');
   const [error, setError] = useState(initialError);
@@ -38,12 +40,15 @@ export function VerifyClient({
   const [result, setResult] = useState<PublicVerificationResult | null>(initialResult);
   const [queriedToken, setQueriedToken] = useState(initialResult?.verification_id || '');
 
-  // Consume one-time QR scan / error cookies after SSR handoff so a new tab or later reload stays clean
+  // Clean signed query param from address bar and clear any legacy QR cookies
   useEffect(() => {
+    if (clearUrlOnMount && typeof window !== 'undefined' && window.location.search) {
+      window.history.replaceState(null, '', '/verify');
+    }
     if (fromQrScan || initialError) {
       fetch('/api/verify/clear', { method: 'POST' }).catch(() => {});
     }
-  }, [fromQrScan, initialError]);
+  }, [clearUrlOnMount, fromQrScan, initialError]);
 
   const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -153,7 +158,7 @@ export function VerifyClient({
                         setToken(e.target.value);
                         if (error) setError('');
                       }}
-                      placeholder="e.g. VVR-REL-187C428E or VVR-EXP-2026-001001"
+                      placeholder="e.g. VVR-REL-187C428E or VVR-SAL-9A4F2C10"
                       className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-300 rounded-lg text-sm font-mono font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600 uppercase tracking-wider disabled:opacity-60"
                     />
                   </div>

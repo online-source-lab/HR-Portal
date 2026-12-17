@@ -5,25 +5,59 @@ import {
   QR_ERROR_COOKIE_NAME,
   QR_VERIFY_COOKIE_NAME,
   verifySignedQrCookieValue,
+  verifySignedQrToken,
 } from '@/lib/verification-token';
 import { VerifyClient } from '@/components/verify/VerifyClient';
 
 export const dynamic = 'force-dynamic';
 
-export default async function VerificationLandingPage() {
-  const cookieStore = await cookies();
-  const headerStore = await headers();
+interface Props {
+  searchParams: Promise<{ t?: string; qr_error?: string }>;
+}
 
+export default async function VerificationLandingPage({ searchParams }: Props) {
+  const [resolvedParams, cookieStore, headerStore] = await Promise.all([
+    searchParams,
+    cookies(),
+    headers(),
+  ]);
+
+  const ip = headerStore.get('x-forwarded-for')?.split(',')[0].trim() || '127.0.0.1';
+  const userAgent = headerStore.get('user-agent') || 'QR-Scanner';
+
+  // 1. Direct signed QR token verification (cookie-free, works reliably across all smartphone QR scanners)
+  const tokenParam = typeof resolvedParams?.t === 'string' ? resolvedParams.t.trim() : '';
+  if (tokenParam) {
+    const verificationId = verifySignedQrToken(tokenParam);
+    if (verificationId) {
+      const result = await db.verification.verifyPublic(verificationId, ip, userAgent);
+      return <VerifyClient initialResult={result} fromQrScan={true} clearUrlOnMount={true} />;
+    }
+
+    return (
+      <VerifyClient
+        initialError="Invalid or tampered QR verification link. Please scan an official Varsaka Labs QR code or enter the Verification ID below."
+        clearUrlOnMount={true}
+      />
+    );
+  }
+
+  if (resolvedParams?.qr_error) {
+    const message =
+      resolvedParams.qr_error === 'rate_limited'
+        ? 'Too many QR verification attempts. Please wait a minute and try again.'
+        : 'Invalid or tampered QR verification link. Please scan an official Varsaka Labs QR code or enter the Verification ID below.';
+    return <VerifyClient initialError={message} clearUrlOnMount={true} />;
+  }
+
+  // 2. Fallback: signed cookie transfer (legacy compatibility)
   const qrCookie = cookieStore.get(QR_VERIFY_COOKIE_NAME)?.value;
   const errorCookie = cookieStore.get(QR_ERROR_COOKIE_NAME)?.value;
 
   if (qrCookie) {
     const verificationId = verifySignedQrCookieValue(qrCookie);
     if (verificationId) {
-      const ip = headerStore.get('x-forwarded-for')?.split(',')[0].trim() || '127.0.0.1';
-      const userAgent = headerStore.get('user-agent') || 'QR-Scanner';
       const result = await db.verification.verifyPublic(verificationId, ip, userAgent);
-
       return <VerifyClient initialResult={result} fromQrScan={true} />;
     }
 

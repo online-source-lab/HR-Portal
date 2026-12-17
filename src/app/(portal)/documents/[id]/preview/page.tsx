@@ -39,9 +39,9 @@ export default function DocumentPreviewPage() {
   if (!doc) return <div className="p-12 text-center text-xs text-red-600">Document not found</div>;
 
   const verificationBase = (process.env.NEXT_PUBLIC_PUBLIC_VERIFICATION_BASE_URL || window.location.origin).replace(/\/+$/, '');
-  const verificationUrl = doc.qr_token
-    ? `${verificationBase}/api/verify/scan?t=${encodeURIComponent(doc.qr_token)}`
-    : `${verificationBase}/verify`;
+  const verificationUrl =
+    doc.qr_verification_url ||
+    (doc.qr_token ? `${verificationBase}/verify?t=${encodeURIComponent(doc.qr_token)}` : `${verificationBase}/verify`);
 
   const renderTemplate = () => {
     switch (doc.document_type) {

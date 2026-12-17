@@ -17,7 +17,7 @@ import {
   UserMfa
 } from '@/types/database';
 import { ROLE_PERMISSIONS } from '@/lib/rbac';
-import { formatDocumentNumber, generateVerificationId } from '@/lib/id-generator';
+import { generateDynamicDocumentNumber } from '@/lib/id-generator';
 
 const DATA_DIR = path.join(process.cwd(), '.system_data');
 const DATA_FILE = path.join(DATA_DIR, 'db_store.json');
@@ -544,20 +544,16 @@ class LocalDatabase {
     this.persist(this.state);
   }
 
-  // Atomic Sequence Generation
+  // Dynamic Unguessable Document Number Generation (collision-checked)
   public getNextDocumentNumber(type: DocumentType): string {
-    const existingSeqs = (this.state.documents || [])
-      .filter((d) => d.document_type === type)
-      .map((d) => {
-        const match = (d.document_number || '').match(/-(\d+)$/);
-        return match ? parseInt(match[1], 10) : 0;
-      });
-    const maxExisting = Math.max(1000, ...existingSeqs);
-    const storedSeq = this.state.sequences[type] || 1001;
-    const nextSeq = Math.max(storedSeq, maxExisting + 1);
-    this.state.sequences[type] = nextSeq + 1;
-    this.save();
-    return formatDocumentNumber(type, nextSeq);
+    const existingSet = new Set(
+      (this.state.documents || []).map((d) => d.document_number)
+    );
+    let candidate = generateDynamicDocumentNumber(type);
+    while (existingSet.has(candidate)) {
+      candidate = generateDynamicDocumentNumber(type);
+    }
+    return candidate;
   }
 }
 

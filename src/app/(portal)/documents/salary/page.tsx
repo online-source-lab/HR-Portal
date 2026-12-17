@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { SalarySlipData } from '@/types/document';
 import { Employee } from '@/types/database';
-import { numberToWordsINR } from '@/lib/utils';
+import { numberToWordsINR, getDaysInMonth } from '@/lib/utils';
 import { SalarySlipTemplate } from '@/components/documents/SalarySlipTemplate';
 import { Banknote, Eye, CheckCircle2, User, ArrowLeft, Calendar } from 'lucide-react';
 import Link from 'next/link';
@@ -26,10 +26,14 @@ export default function GenerateSalarySlipPage() {
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'form' | 'preview'>('form');
 
+  const now = new Date();
+  const defaultMonth = MONTHS[now.getMonth() === 0 ? 11 : now.getMonth() - 1];
+  const defaultYear = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
+
   const { register, handleSubmit, watch, setValue } = useForm<SalarySlipData>({
     defaultValues: {
-      month: MONTHS[new Date().getMonth() === 0 ? 11 : new Date().getMonth() - 1],
-      year: new Date().getFullYear(),
+      month: defaultMonth,
+      year: defaultYear,
       employeeId: '',
       employeeName: '',
       designation: '',
@@ -38,7 +42,7 @@ export default function GenerateSalarySlipPage() {
       bankAccountNumber: '',
       panNumber: '',
       pfNumber: '',
-      paidDays: 30,
+      paidDays: getDaysInMonth(defaultMonth, defaultYear),
       lossOfPayDays: 0,
       basic: 0,
       hra: 0,
@@ -59,6 +63,16 @@ export default function GenerateSalarySlipPage() {
   });
 
   const formValues = watch();
+  const selectedMonth = formValues.month;
+  const selectedYear = formValues.year;
+  const lossOfPayDays = formValues.lossOfPayDays;
+
+  useEffect(() => {
+    const totalMonthDays = getDaysInMonth(selectedMonth, Number(selectedYear));
+    const lop = Math.min(totalMonthDays, Math.max(0, Number(lossOfPayDays) || 0));
+    const computedPaidDays = Math.max(0, totalMonthDays - lop);
+    setValue('paidDays', computedPaidDays);
+  }, [selectedMonth, selectedYear, lossOfPayDays, setValue]);
 
   const loadEmployees = async () => {
     setLoadingEmployees(true);
@@ -309,8 +323,8 @@ export default function GenerateSalarySlipPage() {
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
           
           {/* Employee & Month Selection */}
-          <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-            <div>
+          <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+            <div className="sm:col-span-2 lg:col-span-2">
               <label className="text-emerald-950 font-bold block mb-1">Select Employee:</label>
               <select
                 value={selectedEmpId}
@@ -348,6 +362,29 @@ export default function GenerateSalarySlipPage() {
                 {...register('year', { valueAsNumber: true })}
                 className="w-full px-3 py-1.5 border border-emerald-300 rounded-lg bg-white text-emerald-950 font-mono font-bold outline-none focus:ring-2 focus:ring-emerald-600"
               />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-emerald-950 font-bold block mb-1">Paid Days:</label>
+                <input
+                  type="number"
+                  readOnly
+                  {...register('paidDays', { valueAsNumber: true })}
+                  className="w-full px-2.5 py-1.5 border border-emerald-300 rounded-lg bg-emerald-100/70 text-emerald-950 font-mono font-bold outline-none"
+                  title="Automatically calculated from calendar days in month minus LOP"
+                />
+              </div>
+              <div>
+                <label className="text-emerald-950 font-bold block mb-1">LOP Days:</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={getDaysInMonth(selectedMonth, Number(selectedYear))}
+                  {...register('lossOfPayDays', { valueAsNumber: true, min: 0 })}
+                  className="w-full px-2.5 py-1.5 border border-emerald-300 rounded-lg bg-white text-emerald-950 font-mono font-bold outline-none focus:ring-2 focus:ring-emerald-600"
+                />
+              </div>
             </div>
           </div>
 

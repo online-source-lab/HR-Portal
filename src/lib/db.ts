@@ -33,7 +33,7 @@ import { ROLE_PERMISSIONS, PERMISSION_DESCRIPTIONS } from './rbac';
 import { logAuditEvent, logSecurityEvent } from './audit';
 import {
   generateVerificationId,
-  formatDocumentNumber,
+  generateDynamicDocumentNumber,
   formatEmployeeId,
   parseEmployeeIdSequence
 } from './id-generator';
@@ -444,7 +444,6 @@ async function enrichTaskRecord(t: TaskRecord): Promise<TaskRecord> {
 // ---------------------------------------------------------------------------
 
 const localSettingsStore: Record<string, any> = {};
-const inMemoryDocSeq = new Map<string, number>();
 
 export const db = {
   users: {
@@ -3092,54 +3091,6 @@ export const db = {
           throw new Error(`DOCUMENT GENERATION BLOCKED: Cannot generate new ${data.document_type} for an inactive or separated employee (${emp.full_name}, ${emp.employee_id}). Historical documents remain preserved under legal audit retention.`);
         }
 
-        // High-assurance unique sequential document number generation
-        // 0. Attempt authoritative database-backed sequence if migration is installed
-        let candidateSeq: number | null = null;
-        try {
-          const { data: dbSeq, error: rpcError } = await supabase.rpc('next_document_sequence', {
-            p_document_type: data.document_type,
-          });
-          if (!rpcError && typeof dbSeq === 'number' && dbSeq > 1000) {
-            candidateSeq = dbSeq;
-          } else if (rpcError) {
-            const isFunctionNotFound =
-              rpcError.code === 'PGRST202' ||
-              rpcError.message?.includes('Could not find the function') ||
-              rpcError.message?.includes('function public.next_document_sequence') ||
-              rpcError.code === '42883';
-
-            if (!isFunctionNotFound) {
-              // The database function exists but threw an error (e.g. invalid type or internal error).
-              // Do NOT silently fall back to the scanner in production!
-              throw new Error(`Authoritative sequence allocation failed: ${rpcError.message}`);
-            }
-          }
-        } catch (e: any) {
-          if (e.message?.startsWith('Authoritative sequence allocation failed')) {
-            throw e;
-          }
-          // Only fall back to scanner when function is missing (e.g. local dev prior to migration)
-        }
-
-        // 1. Fallback to scanning existing document numbers if DB sequence function is not installed (local dev)
-        if (!candidateSeq) {
-          const { data: existingDocs } = await supabase
-            .from('documents')
-            .select('document_number')
-            .eq('document_type', data.document_type);
-
-          const extractedSeqs = (existingDocs || []).map((row: { document_number?: string }) => {
-            const match = (row.document_number || '').match(/-(\d+)$/);
-            return match ? parseInt(match[1], 10) : 0;
-          });
-          const highestExistingSeq = Math.max(1000, ...extractedSeqs);
-
-          // 2. In-process sequence reservation to prevent simultaneous generation races
-          const reservedInProcess = inMemoryDocSeq.get(data.document_type) || 1000;
-          candidateSeq = Math.max(highestExistingSeq, reservedInProcess) + 1;
-          inMemoryDocSeq.set(data.document_type, candidateSeq);
-        }
-
         // Retrieve active branding settings to freeze in snapshot if not provided
         const snapshot = { ...(data.data_snapshot || {}) };
         try {
@@ -3166,13 +3117,13 @@ export const db = {
           console.warn('Failed to retrieve branding settings for snapshot:', e);
         }
 
-        // 3. Optimistic concurrency retry loop (guarantees collision-free insert)
+        // 3. Cryptographically random unguessable document number + collision retry loop
         let insertedRow = null;
         let lastError: any = null;
         const maxAttempts = 10;
 
         for (let attempt = 0; attempt < maxAttempts; attempt++) {
-          const document_number = formatDocumentNumber(data.document_type, candidateSeq);
+          const document_number = generateDynamicDocumentNumber(data.document_type);
           const verification_id = generateVerificationId(data.document_type);
 
           const insertPayload: any = {
@@ -3197,7 +3148,6 @@ export const db = {
 
           if (!error && inserted) {
             insertedRow = inserted;
-            inMemoryDocSeq.set(data.document_type, candidateSeq);
             break;
           }
 
@@ -3209,8 +3159,6 @@ export const db = {
               error.message?.includes('unique constraint');
 
             if (isUniqueConstraintViolation) {
-              candidateSeq++;
-              inMemoryDocSeq.set(data.document_type, candidateSeq);
               lastError = error;
               continue;
             }
@@ -3489,7 +3437,7 @@ export const db = {
         });
 
         const newVersionNum = existing.version_number + 1;
-        const newDocNumber = `${existing.document_number.split('-v')[0]}-v${newVersionNum}`;
+        const newDocNumber = `${generateDynamicDocumentNumber(existing.document_type)}-v${newVersionNum}`;
         const newVerificationId = generateVerificationId(existing.document_type);
 
         const { data: newDoc, error } = await supabase
@@ -3522,7 +3470,7 @@ export const db = {
       if (!existing) throw new Error('Original document not found');
 
       const newVersionNum = existing.version_number + 1;
-      const newDocNumber = `${existing.document_number.split('-v')[0]}-v${newVersionNum}`;
+      const newDocNumber = `${generateDynamicDocumentNumber(existing.document_type)}-v${newVersionNum}`;
       const newVerificationId = generateVerificationId(existing.document_type);
 
       const newDoc: DocumentRecord = {

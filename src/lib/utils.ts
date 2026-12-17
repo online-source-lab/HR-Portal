@@ -206,4 +206,38 @@ export function getDisplayVerificationUrl(verificationUrl?: string): string {
   }
 }
 
+const MONTH_NAMES = [
+  'january',
+  'february',
+  'march',
+  'april',
+  'may',
+  'june',
+  'july',
+  'august',
+  'september',
+  'october',
+  'november',
+  'december',
+];
+
+/**
+ * Returns the exact calendar day count for a given month name and year (handling leap years).
+ * Falls back to the current month if inputs are incomplete.
+ */
+export function getDaysInMonth(monthName?: string, year?: number): number {
+  const now = new Date();
+  const validYear = typeof year === 'number' && Number.isFinite(year) && year >= 1900 && year <= 9999
+    ? Math.trunc(year)
+    : now.getFullYear();
+
+  const normalized = (monthName || '').trim().toLowerCase();
+  const monthIndex = MONTH_NAMES.indexOf(normalized);
+  if (monthIndex === -1) {
+    return new Date(validYear, now.getMonth() + 1, 0).getDate();
+  }
+  return new Date(validYear, monthIndex + 1, 0).getDate();
+}
+
+
 

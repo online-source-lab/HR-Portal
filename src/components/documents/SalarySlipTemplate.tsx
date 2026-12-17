@@ -1,6 +1,6 @@
 import React from 'react';
 import { SalarySlipData } from '@/types/document';
-import { formatCurrency, formatDate } from '@/lib/utils';
+import { formatCurrency, formatDate, getDaysInMonth } from '@/lib/utils';
 import { QRCodeSVG } from 'qrcode.react';
 
 interface Props {
@@ -84,7 +84,7 @@ export const SalarySlipTemplate: React.FC<Props> = ({
           </div>
           <div className="flex justify-between">
             <span className="text-slate-500">Paid Days / LOP:</span>
-            <span className="font-semibold text-slate-800">{data.paidDays ?? 30} Days / {data.lossOfPayDays ?? 0} LOP</span>
+            <span className="font-semibold text-slate-800">{data.paidDays ?? getDaysInMonth(data.month, data.year)} Days / {data.lossOfPayDays ?? 0} LOP</span>
           </div>
         </div>
 

@@ -7,12 +7,10 @@ interface ManualDocumentNumberFieldProps {
   value: string;
   onChange: (val: string) => void;
   prefix: 'VAR-SAL' | 'VAR-OFF' | 'VAR-EXP' | 'VAR-REL' | 'VAR-CERT';
-  includeMonth?: boolean;
 }
 
-function generateBrowserRandomDocNumber(prefix: string, includeMonth: boolean): string {
-  const now = new Date();
-  const year = now.getFullYear();
+function generateBrowserRandomDocNumber(prefix: string): string {
+  const year = new Date().getFullYear();
   const bytes = new Uint8Array(4);
   if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
     window.crypto.getRandomValues(bytes);
@@ -23,10 +21,6 @@ function generateBrowserRandomDocNumber(prefix: string, includeMonth: boolean): 
   }
   const randomHex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();
 
-  if (includeMonth) {
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    return `${prefix}-${year}-${month}-${randomHex}`;
-  }
   return `${prefix}-${year}-${randomHex}`;
 }
 
@@ -34,9 +28,8 @@ export function ManualDocumentNumberField({
   value,
   onChange,
   prefix,
-  includeMonth = false,
 }: ManualDocumentNumberFieldProps) {
-  const sampleFormat = includeMonth ? `${prefix}-YYYY-MM-XXXXXXXX` : `${prefix}-YYYY-XXXXXXXX`;
+  const sampleFormat = `${prefix}-YYYY-XXXXXXXX`;
 
   return (
     <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs text-xs space-y-2">
@@ -61,7 +54,7 @@ export function ManualDocumentNumberField({
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={() => onChange(generateBrowserRandomDocNumber(prefix, includeMonth))}
+            onClick={() => onChange(generateBrowserRandomDocNumber(prefix))}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs transition cursor-pointer"
           >
             <Shuffle className="h-3.5 w-3.5" />

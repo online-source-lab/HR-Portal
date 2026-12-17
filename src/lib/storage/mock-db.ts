@@ -407,7 +407,7 @@ const INITIAL_STATE: DatabaseState = {
     },
     {
       id: 'doc-sal-sample-01',
-      document_number: 'VAR-SAL-2026-000001',
+      document_number: 'VAR-SAL-2026-8F3A9C21',
       verification_id: 'VVR-SAL-9E4B1A',
       document_type: 'SALARY_SLIP',
       employee_id: 'emp-test-001',

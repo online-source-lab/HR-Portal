@@ -395,7 +395,6 @@ export default function GenerateSalarySlipPage() {
             value={manualDocNumber}
             onChange={setManualDocNumber}
             prefix="VAR-SAL"
-            includeMonth={true}
           />
 
           {/* Dual Column Form: Earnings & Deductions */}

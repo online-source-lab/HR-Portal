@@ -601,8 +601,8 @@ export default function SettingsPage() {
 
             <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
               <span className="font-bold text-slate-900 block mb-1">Monthly Salary Slips</span>
-              <div className="font-mono font-semibold text-emerald-700">VAR-SAL-YYYY-MM-XXXXXXXX</div>
-              <div className="text-[10px] text-slate-400 mt-0.5">Example: VAR-SAL-2026-12-8F3A9C21</div>
+              <div className="font-mono font-semibold text-emerald-700">VAR-SAL-YYYY-XXXXXXXX</div>
+              <div className="text-[10px] text-slate-400 mt-0.5">Example: VAR-SAL-2026-8F3A9C21</div>
             </div>
 
             <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">

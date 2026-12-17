@@ -3077,6 +3077,7 @@ export const db = {
       employee_id: string;
       title: string;
       data_snapshot: Record<string, any>;
+      document_number?: string;
       created_by: string;
       created_by_name: string;
       status?: DocumentWorkflowStatus;
@@ -3117,13 +3118,25 @@ export const db = {
           console.warn('Failed to retrieve branding settings for snapshot:', e);
         }
 
-        // 3. Cryptographically random unguessable document number + collision retry loop
+        // 3. Manual document number (if supplied) or cryptographically random unguessable number + collision retry loop
+        const manualDocNum = data.document_number?.trim() || null;
+        if (manualDocNum) {
+          const { data: existingDocNum } = await supabase
+            .from('documents')
+            .select('id')
+            .ilike('document_number', manualDocNum)
+            .maybeSingle();
+          if (existingDocNum) {
+            throw new Error(`Document number "${manualDocNum}" already exists. Please enter a unique number or leave blank for auto-random.`);
+          }
+        }
+
         let insertedRow = null;
         let lastError: any = null;
-        const maxAttempts = 10;
+        const maxAttempts = manualDocNum ? 1 : 10;
 
         for (let attempt = 0; attempt < maxAttempts; attempt++) {
-          const document_number = generateDynamicDocumentNumber(data.document_type);
+          const document_number = manualDocNum || generateDynamicDocumentNumber(data.document_type);
           const verification_id = generateVerificationId(data.document_type);
 
           const insertPayload: any = {
@@ -3159,6 +3172,9 @@ export const db = {
               error.message?.includes('unique constraint');
 
             if (isUniqueConstraintViolation) {
+              if (manualDocNum) {
+                throw new Error(`Document number "${manualDocNum}" already exists. Please enter a unique number or leave blank for auto-random.`);
+              }
               lastError = error;
               continue;
             }
@@ -3184,7 +3200,17 @@ export const db = {
         throw new Error(`DOCUMENT GENERATION BLOCKED: Cannot generate new ${data.document_type} for an inactive or separated employee (${emp.full_name}, ${emp.employee_id}). Historical documents remain preserved under legal audit retention.`);
       }
 
-      const document_number = localDb.getNextDocumentNumber(data.document_type);
+      const manualDocNum = data.document_number?.trim() || null;
+      if (manualDocNum) {
+        const duplicate = state.documents.some(
+          (d) => d.document_number.toUpperCase() === manualDocNum.toUpperCase()
+        );
+        if (duplicate) {
+          throw new Error(`Document number "${manualDocNum}" already exists. Please enter a unique number or leave blank for auto-random.`);
+        }
+      }
+
+      const document_number = manualDocNum || localDb.getNextDocumentNumber(data.document_type);
       const verification_id = generateVerificationId(data.document_type);
 
       const snapshot = { ...(data.data_snapshot || {}) };

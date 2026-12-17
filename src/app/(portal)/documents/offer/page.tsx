@@ -8,6 +8,7 @@ import { Employee } from '@/types/database';
 import { calculateCompensation, calculateNetInHand } from '@/lib/compensation';
 import { formatCurrency, numberToWordsINR } from '@/lib/utils';
 import { OfferLetterTemplate } from '@/components/documents/OfferLetterTemplate';
+import { ManualDocumentNumberField } from '@/components/documents/ManualDocumentNumberField';
 import {
   FileText,
   Eye,
@@ -32,6 +33,7 @@ export default function GenerateOfferLetterPage() {
   const [selectedEmpId, setSelectedEmpId] = useState<string>('');
   const [loadingEmployees, setLoadingEmployees] = useState(true);
   const [employeeLoadError, setEmployeeLoadError] = useState<string | null>(null);
+  const [manualDocNumber, setManualDocNumber] = useState('');
   const [salarySourceStatus, setSalarySourceStatus] = useState<'IDLE' | 'LOADING' | 'LOADED' | 'NOT_FOUND'>('IDLE');
   const [salaryMeta, setSalaryMeta] = useState<{ effectiveDate?: string; annualCtc?: number } | null>(null);
   const [currentUser, setCurrentUser] = useState<any>(null);
@@ -483,6 +485,7 @@ export default function GenerateOfferLetterPage() {
           employee_id: empId,
           title: docTitle,
           data_snapshot: snapshot,
+          ...(manualDocNumber.trim() ? { document_number: manualDocNumber.trim() } : {}),
         }),
       });
 
@@ -592,6 +595,12 @@ export default function GenerateOfferLetterPage() {
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
           
           {/* Employee Selection Quick-Fill & Source-of-Truth Sync */}
+          <ManualDocumentNumberField
+            value={manualDocNumber}
+            onChange={setManualDocNumber}
+            prefix="VAR-OFF"
+          />
+
           <div className="bg-white border border-blue-200 p-4 rounded-xl shadow-xs space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
               <div>
@@ -1260,7 +1269,7 @@ export default function GenerateOfferLetterPage() {
             <div className="min-w-[794px] shrink-0">
               <OfferLetterTemplate
                 data={formValues}
-                documentNumber="VAR-OFF-PREVIEW"
+                documentNumber={manualDocNumber.trim() || 'VAR-OFF-PREVIEW'}
                 verificationId="VVR-OFF-PREVIEW"
                 verificationUrl={`${verificationBase.replace(/\/+$/, '')}/verify`}
               />

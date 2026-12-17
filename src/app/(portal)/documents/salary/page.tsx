@@ -7,6 +7,7 @@ import { SalarySlipData } from '@/types/document';
 import { Employee } from '@/types/database';
 import { numberToWordsINR, getDaysInMonth } from '@/lib/utils';
 import { SalarySlipTemplate } from '@/components/documents/SalarySlipTemplate';
+import { ManualDocumentNumberField } from '@/components/documents/ManualDocumentNumberField';
 import { Banknote, Eye, CheckCircle2, User, ArrowLeft, Calendar } from 'lucide-react';
 import Link from 'next/link';
 import { LoadingSpinner } from '@/components/ui/Loading';
@@ -25,6 +26,7 @@ export default function GenerateSalarySlipPage() {
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'form' | 'preview'>('form');
+  const [manualDocNumber, setManualDocNumber] = useState('');
 
   const now = new Date();
   const defaultMonth = MONTHS[now.getMonth() === 0 ? 11 : now.getMonth() - 1];
@@ -240,6 +242,7 @@ export default function GenerateSalarySlipPage() {
           employee_id: empId,
           title: `Monthly Salary Slip - ${data.month} ${data.year} (${data.employeeName})`,
           data_snapshot: data,
+          ...(manualDocNumber.trim() ? { document_number: manualDocNumber.trim() } : {}),
         }),
       });
 
@@ -388,6 +391,13 @@ export default function GenerateSalarySlipPage() {
             </div>
           </div>
 
+          <ManualDocumentNumberField
+            value={manualDocNumber}
+            onChange={setManualDocNumber}
+            prefix="VAR-SAL"
+            includeMonth={true}
+          />
+
           {/* Dual Column Form: Earnings & Deductions */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
             
@@ -515,7 +525,7 @@ export default function GenerateSalarySlipPage() {
             <div className="min-w-[794px] shrink-0">
               <SalarySlipTemplate
                 data={formValues}
-                documentNumber="VAR-SAL-PREVIEW"
+                documentNumber={manualDocNumber.trim() || 'VAR-SAL-PREVIEW'}
                 verificationId="VVR-SAL-PREVIEW"
                 verificationUrl="/verify"
               />

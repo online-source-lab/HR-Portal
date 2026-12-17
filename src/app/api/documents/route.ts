@@ -71,10 +71,22 @@ export async function POST(req: NextRequest) {
     const user = await requireAuthUser();
     const body = await req.json();
 
-    const { document_type, employee_id, title, data_snapshot } = body;
+    const { document_type, employee_id, title, data_snapshot, document_number } = body;
 
     if (!document_type || !employee_id || !title || !data_snapshot) {
       return NextResponse.json({ error: 'Missing required document fields.' }, { status: 400 });
+    }
+
+    let customDocumentNumber: string | undefined;
+    if (typeof document_number === 'string' && document_number.trim()) {
+      const cleaned = document_number.trim();
+      if (!/^[A-Za-z0-9][A-Za-z0-9/_-]{2,63}$/.test(cleaned)) {
+        return NextResponse.json(
+          { error: 'Manual Document Number must be 3-64 characters and contain only letters, numbers, "-", "_", or "/".' },
+          { status: 400 }
+        );
+      }
+      customDocumentNumber = cleaned;
     }
 
     // Server-side RBAC permission check for document type
@@ -123,6 +135,7 @@ export async function POST(req: NextRequest) {
       employee_id,
       title,
       data_snapshot,
+      document_number: customDocumentNumber,
       created_by: user.id,
       created_by_name: user.full_name,
       status: 'PENDING_APPROVAL',

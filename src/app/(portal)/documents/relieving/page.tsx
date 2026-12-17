@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import { RelievingLetterData } from '@/types/document';
 import { Employee } from '@/types/database';
 import { RelievingLetterTemplate } from '@/components/documents/RelievingLetterTemplate';
+import { ManualDocumentNumberField } from '@/components/documents/ManualDocumentNumberField';
 import { calculateTenure } from '@/lib/utils';
 import { FileSpreadsheet, Eye, CheckCircle2, User, ArrowLeft, Clock, ShieldCheck, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
@@ -20,6 +21,7 @@ export default function GenerateRelievingLetterPage() {
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'form' | 'preview'>('form');
+  const [manualDocNumber, setManualDocNumber] = useState('');
 
   const { register, handleSubmit, watch, setValue } = useForm<RelievingLetterData>({
     defaultValues: {
@@ -142,6 +144,7 @@ export default function GenerateRelievingLetterPage() {
           employee_id: empId,
           title: `Relieving Order - ${data.employeeName}`,
           data_snapshot: data,
+          ...(manualDocNumber.trim() ? { document_number: manualDocNumber.trim() } : {}),
         }),
       });
 
@@ -230,6 +233,12 @@ export default function GenerateRelievingLetterPage() {
       {activeTab === 'form' ? (
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
           
+          <ManualDocumentNumberField
+            value={manualDocNumber}
+            onChange={setManualDocNumber}
+            prefix="VAR-REL"
+          />
+
           {/* Quick Select Employee */}
           <div className="bg-indigo-50 border border-indigo-200 p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
             <div>
@@ -444,7 +453,7 @@ export default function GenerateRelievingLetterPage() {
             <div className="min-w-[794px] shrink-0">
               <RelievingLetterTemplate
                 data={formValues}
-                documentNumber="VAR-REL-PREVIEW"
+                documentNumber={manualDocNumber.trim() || 'VAR-REL-PREVIEW'}
                 verificationId="VVR-REL-PREVIEW"
                 verificationUrl={`${verificationBase.replace(/\/+$/, '')}/verify`}
               />
